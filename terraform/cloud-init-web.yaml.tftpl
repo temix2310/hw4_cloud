@@ -1,0 +1,32 @@
+#cloud-config
+users:
+  - name: ${ssh_user}
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_key}
+
+write_files:
+  - path: /opt/web/server.py
+    permissions: "0755"
+    content: |
+      ${indent(6, server_py)}
+  - path: /etc/systemd/system/web.service
+    content: |
+      [Unit]
+      Description=hw4 simple web
+      After=network-online.target
+
+      [Service]
+      Environment=INSTANCE_NAME=${instance_name}
+      Environment=PORT=${app_port}
+      ExecStart=/usr/bin/python3 /opt/web/server.py
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now web.service
